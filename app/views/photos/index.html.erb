@@ -1,0 +1,99 @@
+
+<!-- app/views/photos/index.html.erb -->
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8" 
+     data-controller="gallery"
+     data-gallery-layout-value="grid">
+  
+  <!-- Filter controls with Stimulus -->
+  <div class="mb-8 flex flex-wrap gap-4 justify-center">
+    <div class="flex gap-2">
+      <button data-action="click->gallery#filter"
+              data-filter="all"
+              class="px-4 py-2 bg-gray-800 hover:bg-gray-700 rounded transition">
+        All Photos
+      </button>
+      <% Album.all.each do |album| %>
+        <button data-action="click->gallery#filter"
+                data-filter="album-<%= album.id %>"
+                class="px-4 py-2 bg-gray-800 hover:bg-gray-700 rounded transition">
+          <%= album.name %>
+        </button>
+      <% end %>
+    </div>
+    
+    <div class="flex gap-2">
+      <button data-action="click->gallery#toggleLayout"
+              class="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded transition">
+        Toggle Layout
+      </button>
+    </div>
+  </div>
+
+  <!-- Photo grid with Turbo Frame for updates -->
+  <%= turbo_frame_tag "gallery-frame" do %>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+         data-gallery-target="container">
+      <% @photos.each do |photo| %>
+        <div class="group relative overflow-hidden rounded-lg photo-container"
+             data-gallery-target="photo"
+             data-filter="album-<%= photo.album_id %>">
+          
+          <!-- Watermarked image with protection -->
+          <a href="#" 
+             data-action="click->gallery#openModal"
+             data-fullsize="<%= photo.watermarked_url(size: :large) %>"
+             data-title="<%= photo.title %>"
+             class="block">
+            <%= image_tag photo.watermarked_url(size: :medium),
+                class: "w-full h-64 object-cover group-hover:scale-105 transition duration-300 blur-sm",
+                data: { 
+                  src: photo.watermarked_url(size: :medium),
+                  gallery_target: "photo",
+                  controller: "image-protection"
+                },
+                loading: "lazy",
+                draggable: "false",
+                oncontextmenu: "return false;" %>
+          </a>
+          
+          <!-- Overlay with info -->
+          <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
+            <div class="absolute bottom-0 left-0 right-0 p-4">
+              <h3 class="text-white font-semibold"><%= photo.title %></h3>
+              <% if photo.sales_enabled? %>
+                <div class="flex items-center justify-between mt-2">
+                  <span class="text-sm text-gray-300">Prints available</span>
+                  <%= link_to "Purchase", 
+                      photo_purchase_path(photo),
+                      class: "text-sm bg-green-600 px-3 py-1 rounded hover:bg-green-700 transition pointer-events-auto",
+                      data: { turbo_frame: "_top" } %>
+                </div>
+              <% end %>
+            </div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+
+  <!-- Modal for enlarged view -->
+  <div class="hidden fixed inset-0 bg-black bg-opacity-95 z-50 flex items-center justify-center"
+       data-gallery-target="modal"
+       data-action="click->gallery#closeModal">
+    <div class="relative max-w-7xl max-h-screen p-4">
+      <img data-gallery-target="modalImage" 
+           class="max-w-full max-h-full object-contain"
+           draggable="false"
+           oncontextmenu="return false;">
+      <button class="absolute top-4 right-4 text-white text-4xl">&times;</button>
+      
+      <!-- Watermark notice -->
+      <div class="absolute bottom-4 left-4 bg-black bg-opacity-75 px-4 py-2 rounded">
+        <p class="text-sm text-gray-300">© Adam Whiskey - Watermarked Preview</p>
+        <p class="text-xs text-gray-400">Prints available without watermark</p>
+      </div>
+    </div>
+  </div>
+
+  <%= paginate @photos %>
+</div>
